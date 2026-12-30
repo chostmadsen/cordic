@@ -1,0 +1,340 @@
+%-PREAMBLE-----------------------------------------------------------------------------------------%
+
+\documentclass[10pt]{report}
+\usepackage{ amsmath, amsfonts, amssymb, amstext, amscd, amsthm, makeidx, graphicx, hyperref, 
+             url, setspace, bold-extra, courier, multirow, listings, array, makecell, xcolor,
+             fancyhdr, float, bbm, bm, mathrsfs                                               }
+\allowdisplaybreaks
+\topmargin -.5in
+\textheight 9.0in
+\setstretch{1.2}
+\pagestyle{fancy}
+\fancyhf{}
+
+\DeclareMathOperator*{\argmin}{argmin}
+\DeclareMathOperator*{\arctanh}{arctanh}
+
+%-PAGE-SETUP---------------------------------------------------------------------------------------%
+
+\setlength{\footskip}{50pt}
+
+% header
+\renewcommand{\headrulewidth}{0.0pt}
+\fancyheadoffset[l]{1.45in}
+\fancyheadoffset[r]{1.45in}
+
+% footer
+\renewcommand{\footrulewidth}{0.0pt}
+\fancyfootoffset[l]{1.45in}
+\fancyfootoffset[r]{1.45in}
+
+%-DOCUMENT-----------------------------------------------------------------------------------------%
+
+\begin{document}
+
+%-TITLE--------------------------------------------------------------------------------------------%
+
+\vspace*{\fill}
+\begin{center}
+    \textsc{\Large CORDIC Algorithms} \\\medskip
+    \textsc{Christian Host-Madsen}
+\end{center}
+\vspace*{\fill}
+\newpage
+\fancyfoot[l]{\small \textsc{Cordic Algorithms}}
+
+%-MATHEMATICAL-DERIVATION--------------------------------------------------------------------------%
+%
+% \fancyfoot[r]{\small \textbf{1}~|~\textsc{Mathematical Derivation}~|~\thepage}
+% \begin{center}
+%     \textsc{\textbf{1}~|~Mathematical Derivation}
+% \end{center}
+% \bigskip
+%
+% \noindent\llap{$\cdots$\enspace}\textsc{Derivation.}
+% A rotation matrix rotates $\mathbf{x} \in \mathbb{R}^2$ around $\theta$ via
+% \begin{align*}
+%     \mathbf{v}_\theta &= \begin{bmatrix}
+%         \cos \left( \theta \right)  & -\sin \left( \theta \right) \\
+%         \sin \left( \theta \right)  &  \cos \left( \theta \right)
+%     \end{bmatrix} \mathbf{v} = \begin{bmatrix}
+%         1                           & -\tan \left( \theta \right)\\
+%         \tan \left( \theta \right)  & 1
+%     \end{bmatrix} \mathbf{v} \\
+%     &= \begin{bmatrix}
+%         \cosh \left( \theta \right) & -\sinh \left( \theta \right) \\
+%         \sinh \left( \theta \right) &  \cosh \left( \theta \right)
+%     \end{bmatrix} \mathbf{v} = \begin{bmatrix}
+%         1                           & -\tanh \left( \theta \right)\\
+%         \tanh \left( \theta \right) & 1
+%     \end{bmatrix} \mathbf{v} \\
+% \end{align*}
+%
+% \noindent\llap{$\cdots$\enspace}\textsc{Motivation.}
+% To determine math functions, like sine, cosine, arctangent, square roots, exponentials, and logarithms, using only bit shifts, additions, subtractions, and small lookup tables, we can use the CORDIC algorithm.
+% \bigskip
+% % \newpage
+%
+% \noindent\llap{$\cdots$\enspace}\textsc{Rotation.}
+% For rotating $\mathbf{x} \in \mathbb{R}^2$ around $\theta$,
+% \begin{align*}
+%     \mathbf{x}_\theta = \mathbf{R}_\theta \mathbf{x}
+%     \quad\quad\quad
+%     \mathbf{R}_\theta \triangleq \begin{bmatrix}
+%         \cos \left( \theta \right)  &   -\sin \left( \theta \right) \\
+%         \sin \left( \theta \right)  &   \cos \left( \theta \right)
+%         \end{bmatrix} &= \cos \left( \theta \right) \begin{bmatrix}
+%         1                           &   -\tan \left( \theta \right) \\
+%         \tan \left( \theta \right)  &   1
+%     \end{bmatrix} \\
+%     &\triangleq \cos \left( \theta \right) \mathbf{T}_\theta
+% \end{align*}
+% Furthermore, we can represent $\theta$ as
+% \begin{align*}
+%     \theta &\approx \sum_{k=0}^{n-1} \sigma_k \arctan \left( 2^{-k} \right) \quad \forall \theta \in \left( -\frac{\pi}{2}, \frac{\pi}{2} \right)
+%     \quad\quad\quad
+%     \sigma_k \in \left\{ -1, 1 \right\}.
+% \end{align*}
+% Since $\cos \left( -\theta \right) = \cos \left( \theta \right)$ and $\tan \left( -\theta \right) = -\tan \left( \theta \right)$,
+% \begin{align*}
+%     \mathbf{R}_\theta &= \prod_{k=0}^{n-1} \mathbf{R}_{\sigma_k \arctan \left( 2^{-k} \right)} = \prod_{k=0}^{n-1} \cos \left( \sigma_k \arctan \left( 2^{-k} \right) \right) \mathbf{T}_{\sigma_k \arctan \left( 2^{-k} \right)} \\
+%     &= \prod_{k=0}^{n-1} \frac{1}{\sqrt{1 + 2^{-2k}}} \begin{bmatrix}
+%         1                   &   -\sigma_k 2^{-k} \\
+%         \sigma_k 2^{-k}     &   1
+%     \end{bmatrix} \\
+%     &= \underbrace{\left( \prod_{k=0}^{n-1} \frac{1}{\sqrt{1 + 2^{-2k}}} \right)}_{K_n} \prod_{k=0}^{n-1} \underbrace{\begin{bmatrix}
+%         1                   &   -\sigma_k 2^{-k} \\
+%         \sigma_k 2^{-k}     &   1
+%     \end{bmatrix}}_{\mathbf{M}_k}
+% \end{align*}
+% Thus, we can choose our $\left\{ \sigma_k \right\}_{k=0}^{n-1}$ so we get
+% \begin{align*}
+%     \mathbf{x}_\theta = K_n \left( \prod_{k=0}^{n-1} \mathbf{M}_k \right) \mathbf{x}
+%     \quad\quad\quad
+%     \theta \approx \sum_{k=0}^{n-1} \sigma_k \arctan \left( 2^{-k} \right).
+% \end{align*}
+%
+% \newpage
+
+%-NOTATION-----------------------------------------------------------------------------------------%
+
+\fancyfoot[r]{\small \textbf{0}~|~\textsc{Notation}~|~\thepage}
+\begin{center}
+    \textsc{\textbf{0}~|~Notation}
+\end{center}
+\bigskip
+
+\noindent\llap{$\cdots$\enspace}\textsc{Special Matrices.}
+Rotation matrices $\mathbf{R}_\theta, \mathbf{H}_\theta \in M_{2, 2} \left( \mathbb{R} \right)$ are
+\begin{align*}
+    \mathbf{R}_\theta \triangleq \begin{bmatrix}
+        \cos \left( \theta \right)  &   \sin \left( \theta \right) \\
+        -\sin \left( \theta \right) &   \cos \left( \theta \right)
+    \end{bmatrix}
+    \quad\quad\quad
+    \mathbf{H}_\theta \triangleq \begin{bmatrix}
+        \cosh \left( \theta \right) &   \sinh \left( \theta \right) \\
+        \sinh \left( \theta \right) &   \cosh \left( \theta \right)
+    \end{bmatrix}
+\end{align*}
+\bigskip
+% \newpage
+
+\newpage
+
+%-GENERALIZED-FORMULA------------------------------------------------------------------------------%
+
+\fancyfoot[r]{\small \textbf{1}~|~\textsc{Generalized Formula}~|~\thepage}
+\begin{center}
+    \textsc{\textbf{1}~|~Generalized Formula}
+\end{center}
+\bigskip
+
+\noindent\llap{$\cdots$\enspace}\textsc{Generalized Iteration.}
+With $\sigma_k \in \left\{ -1, 1 \right\}$, $\mathbf{A}_{\sigma_k k}$
+With some sequence $\mathcal{K} \subseteq \mathbb{Z}_{\geq 0}$, choose initial $\begin{bmatrix}
+    \alpha_i    &   \beta_i     &   \gamma_i
+\end{bmatrix}^\top \in \mathbb{R}^3$
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Generalized Iteration.}
+With each iteration being
+\begin{align*}
+    \begin{bmatrix}
+        \alpha_{k + 1} \\ \beta_{k + 1}
+    \end{bmatrix} &= \underbrace{\begin{bmatrix}
+        1               &   -\sigma_k m 2^{-k} \\
+        \sigma_k 2^{-k} &   1
+    \end{bmatrix}}_{\triangleq \mathbf{M}_k} \begin{bmatrix}
+        \alpha_k \\ \beta_k
+    \end{bmatrix} = \begin{bmatrix}
+        \alpha_k - \sigma_k m 2^{-k} \beta_k \\
+        \beta_k + \sigma_k 2^{-k} \alpha_k
+    \end{bmatrix}\\
+    \gamma_{k + 1} &= \gamma_k - \sigma_k \angle_k,
+\end{align*}
+and with some sequence $\mathcal{K} \subset \mathbb{Z}_{\geq 0}$, we choose initial values $\begin{bmatrix}
+    \alpha_i & \beta_i & \gamma_i
+\end{bmatrix} \in \mathbb{R}^3$, and find
+\begin{align*}
+    \begin{bmatrix}
+        \alpha_f \\ \beta_f
+    \end{bmatrix} &= \left( \prod_{k \in \mathcal{K}} \mathbf{M}_k \right) \begin{bmatrix}
+        \alpha_i \\ \beta_i
+    \end{bmatrix} \\
+    \gamma_f &= \gamma_i - \sum_{k \in \mathcal{K}} \sigma_k \angle_k.
+\end{align*}
+We choose every $\sigma_k \in \left\{ -1, 1 \right\}$ depending on the mode.
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Rotation Mode.}
+Choose $\sigma_k$ s.t. $\gamma_f \approx 0$. In other words,
+\begin{align*}
+    \sigma_k = \begin{cases}
+        1   &   \gamma_k \geq 0 \\
+        -1  &   \gamma_k < 0
+    \end{cases} \implies \gamma_f = \gamma_i - \sum_{k \in \mathcal{K}} \sigma_k \angle_k \approx 0.
+\end{align*}
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Vectoring Mode.}
+Choose $\sigma_k$ s.t. $\beta_f \approx 0$. In other words,
+\begin{align*}
+    \sigma_k = \begin{cases}
+        1   &   \left( \alpha_k < 0 \right) \oplus \left( \beta_k < 0 \right) \\
+        -1  &   \text{otherwise}
+    \end{cases} \implies \begin{bmatrix}
+        \alpha_f \\ \beta_f
+    \end{bmatrix} &= \left( \prod_{k \in \mathcal{K}} \mathbf{M}_k \right) \begin{bmatrix}
+        \alpha_i \\ \beta_i
+    \end{bmatrix} \approx \begin{bmatrix}
+        \alpha_f \\ 0
+    \end{bmatrix}
+\end{align*}
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Circular $m$.}
+Set $m = 1$, with $\angle_k = \arctan \left( 2^{-k} \right)$ and $\mathcal{K} = \left\{ k \right\}_{k=0}^{n-1}$. Thus,
+\begin{align*}
+    \mathbf{M}_k = \begin{bmatrix}
+        1                                                           &   -\sigma_k \tan \left( \arctan \left( 2^{-k} \right) \right) \\
+        \sigma_k \tan \left( \arctan \left( 2^{-k} \right) \right)  &   1
+    \end{bmatrix}
+\end{align*}
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Linear $m$.}
+Set $m = 0$, with $\angle_k = 2^{-k}$ and $\mathcal{K} = \left\{ k \right\}_{k=0}^{n-1}$.
+\bigskip
+% \newpage
+
+\noindent\llap{$\cdots$\enspace}\textsc{Hyperbolic $m$.}
+Set $m = 0$, with $\angle_k = \arctanh \left( 2^{-k} \right)$ and
+\begin{align*}
+    \quad \mathcal{K}_\mathrm{repeat}^{(k + 1)} = 3 \mathcal{K}_\mathrm{repeat}^{(k)} + 1 \quad    \forall \mathcal{K}_\mathrm{repeat}^{(k)} \leq n
+    \quad\quad\quad
+    \mathcal{K} = \left[ k \right]_{k=1}^{n-1} \uplus \mathcal{K}_\mathrm{repeat}
+\end{align*}
+\bigskip
+% \newpage
+
+\newpage
+
+%-PROOFS-------------------------------------------------------------------------------------------%
+
+\fancyfoot[r]{\small \textbf{P}~|~\textsc{Proofs}~|~\thepage}
+\begin{center}
+    \textsc{\textbf{P}~|~Proofs}
+\end{center}
+\bigskip
+
+\noindent\llap{\textsc{$\text{a}_{1}$}\enspace}\textsc{Theorem.}
+With $m \in \left\{ -1, 1 \right\}$ and $\mathbf{M} \triangleq \mathbf{E}_{2, 1} + m \mathbf{E}_{1, 2} \in M_{2, 2} \left( \mathbb{R} \right)$,
+\begin{align*}
+    e^{\theta \mathbf{M}} = \begin{cases}
+        \mathbf{H}_\theta   &   m = 1 \\
+        \mathbf{R}_\theta   &   m = -1
+    \end{cases}.
+\end{align*}
+\textsc{Proof.} With $k \in \mathbb{Z}_{\geq 0}$, since $\mathbf{M}^2 = m \mathbf{I}_2$,
+\begin{align*}
+    \mathbf{M}^{2k} = m^k \mathbf{I}_2 \quad\quad\quad \mathbf{M}^{2k + 1} = m^k \mathbf{M}.
+\end{align*}
+We have, using the definition of a matrix exponential,
+\begin{align*}
+    e^{\theta \mathbf{M}} &= \sum_{k=0}^\infty \frac{1}{k!} \theta^k \mathbf{M}^k = \sum_{k=0}^\infty \frac{1}{\left( 2k + 1 \right)!} \theta^{2k + 1} \mathbf{M}^{2k + 1} + \sum_{k=0}^\infty \frac{1}{\left( 2k \right)!} \theta^{2k} \mathbf{M}^{2k} \\
+    &= \sum_{k=0}^\infty \frac{m^k}{\left( 2k + 1 \right)!} \theta^{2k + 1} \mathbf{M} + \sum_{k=0}^\infty \frac{m^k}{\left( 2k \right)!} \theta^{2k} \mathbf{I}_2 \\
+    &= \left( \mathbf{E}_{2, 1} + m \mathbf{E}_{1, 2} \right) \sum_{k=0}^\infty \frac{m^k}{\left( 2k + 1 \right)!} \theta^{2k + 1} + \mathbf{I}_2 \sum_{k=0}^\infty \frac{m^k}{\left( 2k \right)!} \theta^{2k}.
+\end{align*}
+Using the Taylor series, we have, when $m = 1$,
+\begin{align*}
+    e^{\theta \mathbf{M}} &= \left( \mathbf{E}_{2, 1} + \mathbf{E}_{1, 2} \right) \sum_{k=0}^\infty \frac{1}{\left( 2k + 1 \right)!} \theta^{2k + 1} + \mathbf{I}_2 \sum_{k=0}^\infty \frac{1}{\left( 2k \right)!} \theta^{2k} \\
+    &= \sinh \left( \theta \right) \left( \mathbf{E}_{2, 1} + \mathbf{E}_{1, 2} \right) + \cosh \left( \theta \right) \mathbf{I}_2 = \mathbf{H}_\theta,
+\end{align*}
+and when $m = -1$,
+\begin{align*}
+    \exp \left( \theta \mathbf{M} \right) &= \left( \mathbf{E}_{2, 1} - \mathbf{E}_{1, 2} \right) \sum_{k=0}^\infty \frac{\left( -1 \right)^k}{\left( 2k + 1 \right)!} \theta^{2k + 1} + \mathbf{I}_2 \sum_{k=0}^\infty \frac{\left( -1 \right)^k}{\left( 2k \right)!} \theta^{2k} \\
+    &= \sin \left( \theta \right) \left( \mathbf{E}_{2, 1} - \mathbf{E}_{1, 2} \right) + \cos \left( \theta \right) \mathbf{I}_2 = \mathbf{R}_\theta. \tag*{$\qed$}
+\end{align*}
+% \bigskip
+\newpage
+
+\noindent\llap{\textsc{$\text{b}_{1}$}\enspace}\textsc{Theorem.}
+With some sequence $\left\{ \varphi_i \right\}_{i=1}^n \subset \mathbb{R}$ s.t.
+\begin{align*}
+    \theta = \sum_{i=1}^n \varphi_i,
+\end{align*}
+We have, for $\mathbf{R}_\theta, \mathbf{H}_\theta \in M_{2, 2} \left( \mathbb{R} \right)$,
+\begin{align*}
+    \mathbf{R}_\theta = \prod_{i=1}^n \mathbf{R}_{\varphi_i}
+    \quad\quad\quad
+    \mathbf{H}_\theta = \prod_{i=1}^n \mathbf{H}_{\varphi_i}.
+\end{align*}
+\textsc{Proof.} Using the matrix exponential, we can generalize $\mathbf{R}_\theta$ and $\mathbf{H}_\theta$ with $\mathbf{M} \triangleq \mathbf{E}_{2, 1} + m \mathbf{E}_{1, 2} \in M_{2, 2} \left( \mathbb{R} \right)$, $m \in \left\{ -1, 1 \right\}$ as $e^{\theta \mathbf{M}}$.$^{\text{\textsc{a}}}$ Via the Cauchy product,
+\begin{align*}
+    e^{\varphi_1 \mathbf{M}} e^{\varphi_2 \mathbf{M}} &= \left( \sum_{k_1=0}^\infty \varphi_1^{k_1} \frac{1}{k_1!} \mathbf{M}^{k_1} \right) \left( \sum_{k_2=0}^\infty \varphi_2^{k_2} \frac{1}{k_2!} \mathbf{M}^{k_2} \right) \\
+    &= \sum_{j=0}^\infty \sum_{l=0}^j \varphi_1^{l} \varphi_2^{j - l} \frac{1}{l! \left( j - l \right)!} \mathbf{M}^l \mathbf{M}^{j - l} = \sum_{j=0}^\infty \left( \frac{1}{j!} \mathbf{M}^j \sum_{l=0}^j \varphi_1^{l} \varphi_2^{j - l} \binom{j}{l} \right) \\
+    &= \sum_{j=0}^\infty \left( \frac{1}{j!} \mathbf{M}^j \left( \varphi_1 + \varphi_2 \right)^j \right) = e^{\left( \varphi_1 + \varphi_2 \right) \mathbf{M}}.
+\end{align*}
+Then, assume the claim holds for $n - 1$ factors, and let
+\begin{align*}
+    \theta_{n-1} = \sum_{i=1}^{n-1} \varphi_i \implies \prod_{i=1}^{n-1} e^{\varphi_i \mathbf{M}} = e^{\theta_{n-1} \mathbf{M}}.
+\end{align*}
+Via induction,
+\begin{align*}
+    \prod_{i=1}^n e^{\varphi_i \mathbf{M}} &= \left( \prod_{i=1}^{n-1} e^{\varphi_i \mathbf{M}} \right) e^{\varphi_n \mathbf{M}} = e^{\theta_{n-1} \mathbf{M}} e^{\varphi_n \mathbf{M}} = e^{\left( \theta_{n-1} + \varphi_n \right) \mathbf{M}} = e^{\theta \mathbf{M}}.
+\end{align*}
+Setting $m$ as appropriate, we have
+\begin{align*}
+    \underbrace{\mathbf{R}_\theta = \prod_{i=1}^n \mathbf{R}_{\varphi_i}}_{m=-1}
+    \quad\quad\quad
+    \underbrace{\mathbf{H}_\theta = \prod_{i=1}^n \mathbf{H}_{\varphi_i}}_{m=1}. \tag*{$\qed$}
+\end{align*}
+% \bigskip
+\newpage
+
+\noindent\llap{\textsc{$\text{c}_{1}$}\enspace}\textsc{Theorem.}
+With
+\begin{align*}
+    \mathbf{A}_{\sigma_k k} \triangleq \begin{bmatrix}
+        1               &   \sigma_k 2^{-k} \\
+        \sigma_k 2^{-k} &   1
+    \end{bmatrix} \in M_{2, 2} \left( \mathbb{R} \right),
+\end{align*}
+
+\end{document}
+
+% This range is seen as, $\forall \theta \in \mathbb{R}_{\geq 0}$,
+% \begin{align*}
+%     \mathrm{D}_\theta \arctan \left( \theta \right) &= \frac{1}{1 + \theta} \geq 1 = \mathrm{D}_\theta 1.
+% \end{align*}
+% Thus, $\forall \theta \in \mathbb{R}_{\geq 0}$, $\arctan \left( \theta \right) \geq \theta$, so
+% \begin{align*}
+%     \lim_{n \to \infty} \sum_{k=0}^{n-1} \sigma_k \arctan \left( 2^{-k} \right)
+% \end{align*}
+

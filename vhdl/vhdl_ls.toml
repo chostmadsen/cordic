@@ -1,0 +1,8 @@
+preferred_case = "lower"
+
+[libraries]
+defaultlib.files = [
+    "src/*.vhd",
+    "inc/*.vhd",
+    "tb/*.vhd"
+]

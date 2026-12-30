@@ -1,0 +1,18 @@
+# .DS_Store
+**/.DS_Store
+
+# vhdl
+work/
+
+# c
+compile_flags.txt
+bin/
+*.out
+
+# tex
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
